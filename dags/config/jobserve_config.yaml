@@ -27,3 +27,7 @@ limit: 0              # 0 = all listing rows (debug: e.g. 5)
 dedupe: true          # skip roles in state / prior extracts / tracker
 use_tracker: true     # append new roles to applications.csv
 status_style: ""      # "" = plain ("new"), "numbered" = "1-new"
+
+# MongoDB target for push_to_mongodb (empty values resolve to the defaults).
+mongodb_database: ""      # jobscrapperdb
+mongodb_collection: ""    # jobservejobs

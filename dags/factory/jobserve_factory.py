@@ -14,6 +14,7 @@ from dags.tasks.jobserve_tasks import (
     fetch_search_codes,
     load_jobserve_config,
     parse_job_details,
+    push_to_mongodb,
     push_to_nosql,
     report_counts,
     write_results,
@@ -31,7 +32,7 @@ def build_jobserve_dag(
     """Wire the module-level TaskFlow callables into the final DAG."""
     with DAG(
         dag_id=dag_id,
-        description="Find new JobServe roles, write today's JSON and push hashes to NoSQL",
+        description="Find new JobServe roles, write today's JSON and push hashes to NoSQL and MongoDB",
         schedule="0 7 * * *",
         start_date=datetime(2024, 1, 1, tzinfo=timezone.utc),
         catchup=False,
@@ -46,4 +47,5 @@ def build_jobserve_dag(
         report_counts(deduped)
         write_results(deduped, config)
         push_to_nosql(deduped, config)
+        push_to_mongodb(deduped, config)
     return dag

@@ -1,0 +1,66 @@
+
+services:
+  mongodb:
+    image: mongo:8
+    container_name: astro-mongodb
+    command: ["mongod", "--auth", "--bind_ip_all"]
+
+    ports:
+      - "127.0.0.1:27018:27017"
+
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+
+    volumes:
+      - astro-mongodb-data:/data/db
+
+    restart: unless-stopped
+
+    healthcheck:
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --eval
+        - "db.adminCommand('ping').ok"
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+    networks:
+      - astro-airflow-network
+
+  mongodb-init:
+    image: python:3.12-slim
+    container_name: astro-mongodb-init
+
+    depends_on:
+      mongodb:
+        condition: service_healthy
+
+    working_dir: /app
+
+    volumes:
+      - ./init_mongo.py:/app/init_mongo.py:ro
+
+    env_file:
+      - .env
+
+    command: >
+      sh -c "pip install --no-cache-dir pymongo &&
+             python init_mongo.py"
+
+    restart: "no"
+
+    networks:
+      - astro-airflow-network
+
+volumes:
+  astro-mongodb-data:
+
+networks:
+  astro-airflow-network:
+    external: true
+    name: ${ASTRO_DOCKER_NETWORK}

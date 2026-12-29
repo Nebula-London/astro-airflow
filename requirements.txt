@@ -1,3 +1,5 @@
 requests>=2.31,<3
 PyYAML>=6.0
 oci>=2.150,<3
+pymongo>=4.10,<5
+astro-run-dag # This package is needed for the astro run command. It will be removed before a deploy

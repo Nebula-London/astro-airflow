@@ -90,6 +90,73 @@ Requirements and credentials:
   `OCI_USE_INSTANCE_PRINCIPAL=true` or `OCI_USE_RESOURCE_PRINCIPAL=true` can be
   used instead of an API key where the runtime provides that identity.
 
+MongoDB push
+============
+
+The same `jobserve_new_jobs` DAG also ends with a `push_to_mongodb` task that
+runs alongside `push_to_nosql`. It upserts each new hashed role into the
+`jobservejobs` **collection** of the `jobscrapperdb` **database** (MongoDB has
+no tables; a collection plays that role). The `uid` field is unique, so a
+re-run updates the same document instead of duplicating it, and the full job
+is stored in the `document` field. Database and collection names can be
+overridden with `mongodb_database` / `mongodb_collection` in
+`dags/config/jobserve_config.yaml`.
+
+Requirements and credentials:
+
+- `pymongo>=4.10,<5` is declared in `requirements.txt` (rebuild the image
+  after changing it, e.g. `astro dev start`).
+- Credentials come from the Airflow Variable `mongodb_uri` (preferred), with an
+  environment variable fallback `MONGODB_URI`. Inside the Airflow containers
+  the URI must use the Docker service name, not `127.0.0.1`:
+
+  ```dotenv
+  MONGODB_URI=mongodb://jobScraperApp:PASS@mongodb:27017/jobscrapperdb?authSource=jobscrapperdb
+  ```
+
+  `jobScraperApp` is the least-privilege app user created by `mongodb-init`
+  (`readWrite` on `jobscrapperdb` only); the root credentials are never used
+  by the DAG.
+
+Local MongoDB in Docker:
+
+1. Start Airflow first so the Astro Docker network exists:
+   `astro dev start`, then find its name with
+   `docker network ls --filter name=astro`.
+2. Create the env file and set the values:
+
+   ```bash
+   cp mongodb/.env.example mongodb/.env
+   # edit mongodb/.env: MONGO_ROOT_USERNAME, MONGO_ROOT_PASSWORD,
+   # MONGO_APP_USERNAME, MONGO_APP_PASSWORD,
+   # and ASTRO_DOCKER_NETWORK=<network name from step 1>
+   ```
+
+3. Start MongoDB (the `mongodb-init` service creates `jobscrapperdb`,
+   `jobservejobs`, the unique `uid` index and the `jobScraperApp` user):
+
+   ```bash
+   docker compose -f mongodb/docker-compose.yaml --env-file mongodb/.env up -d
+   ```
+
+4. Give Airflow the connection string (same app user/password as in
+   `mongodb/.env`):
+
+   ```bash
+   airflow variables set mongodb_uri 'mongodb://jobScraperApp:PASS@mongodb:27017/jobscrapperdb?authSource=jobscrapperdb'
+   ```
+
+5. Trigger the `jobserve_new_jobs` DAG, then verify:
+
+   ```bash
+   docker exec astro-mongodb mongosh -u jobScraperApp -p PASS \
+     --authenticationDatabase jobscrapperdb \
+     --eval 'db.getSiblingDB("jobscrapperdb").jobservejobs.countDocuments({})'
+   ```
+
+- On Astronomer/production, set `mongodb_uri` as an Airflow Connection
+  Variable pointing at your managed MongoDB; no local container is needed.
+
 Deploy Your Project to Astronomer
 =================================
 

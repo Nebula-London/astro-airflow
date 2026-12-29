@@ -1,6 +1,6 @@
 """Airflow 3 TaskFlow tasks for the ``jobserve-new-jobs`` skill.
 
-This module is the orchestration layer only: it exposes the six module-level
+This module is the orchestration layer only: it exposes the eight module-level
 ``@task`` callables used by :mod:`dags.factory.jobserve_factory`. The business
 logic has been split into small, focused packages under ``dags/``:
 
@@ -10,7 +10,8 @@ logic has been split into small, focused packages under ``dags/``:
 * ``dags.utils.dedupe`` -- state / prior extract de-duplication;
 * ``dags.utils.reporting`` -- counts and summary tables;
 * ``dags.utils.output`` -- JSON / JD / state / tracker writes;
-* ``dags.utils.nosql`` -- hashed rows pushed to Oracle NoSQL.
+* ``dags.utils.nosql`` -- hashed rows pushed to Oracle NoSQL;
+* ``dags.utils.mongodb`` -- documents upserted into MongoDB.
 
 Two rules are applied throughout: every helper is defined at module level
 (there are no functions inside functions and no lambdas), and there are no
@@ -26,6 +27,7 @@ from dags.connections import read_search_urls
 from dags.utils.config import build_config, load_yaml
 from dags.utils.dedupe import deduplicate
 from dags.utils.fetching import fetch_searches, parse_fetched_jobs
+from dags.utils.mongodb import push_jobs as push_jobs_to_mongodb
 from dags.utils.nosql import push_jobs
 from dags.utils.output import write_all
 from dags.utils.reporting import counts_table
@@ -74,3 +76,9 @@ def write_results(result: dict, config: dict) -> str:
 def push_to_nosql(result: dict, config: dict) -> int:
     """Upsert the new hashed roles into the Oracle NoSQL seen table."""
     return push_jobs(config, result["new"])
+
+
+@task
+def push_to_mongodb(result: dict, config: dict) -> int:
+    """Upsert the new roles into the MongoDB ``jobservejobs`` collection."""
+    return push_jobs_to_mongodb(config, result["new"])

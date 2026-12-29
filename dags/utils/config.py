@@ -64,6 +64,8 @@ def build_config(raw: dict, urls: dict[str, str]) -> dict:
         "dedupe": bool(raw.get("dedupe", True)),
         "use_tracker": bool(raw.get("use_tracker", True)),
         "status_style": str(raw.get("status_style") or ""),
+        "mongodb_database": str(raw.get("mongodb_database") or "jobscrapperdb"),
+        "mongodb_collection": str(raw.get("mongodb_collection") or "jobservejobs"),
     }
     _LOGGER.info(
         "Loaded JobServe config: %d search(es), output_dir=%s, dedupe=%s",
